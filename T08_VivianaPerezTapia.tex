@@ -1,0 +1,140 @@
+
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[spanish]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\geometry{margin=1.7cm}
+
+\title{\textbf{Test 08: Diagnóstico de fuga de información\\
+y referencia física en vigas}}
+\author{Viviana Pérez Tapia\\
+Ingeniería Civil en Obras Civiles}
+\date{3 de diciembre de 2026}
+
+\begin{document}
+
+\maketitle
+
+\section{Objetivo y diagnóstico}
+
+Se auditó el procedimiento de aprendizaje automático
+para 12 vigas, con cinco casos de carga por viga
+(60 registros). El archivo original
+\texttt{pipeline\_para\_auditar.py} presenta tres
+problemas principales:
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{p{2.4cm}p{3cm}p{3cm}p{4.5cm}}
+\toprule
+\textbf{Riesgo} & \textbf{Causa} &
+\textbf{Efecto} & \textbf{Corrección}\\
+\midrule
+Escalamiento previo &
+Se ajusta StandardScaler antes de dividir &
+Las estadísticas de prueba influyen en el procesamiento &
+Dividir primero y ajustar solo con entrenamiento.\\
+
+Fuga entre vigas &
+División aleatoria por filas &
+Una misma viga puede aparecer en distintos grupos &
+Separar por identificador beam\_id.\\
+
+Sin validación &
+Solo se generan train y test &
+No existe evaluación intermedia independiente &
+Crear grupos train, validation y test.\\
+\bottomrule
+\end{tabular}
+\caption{Diagnóstico y corrección de riesgos.}
+\end{table}
+
+\section{Procedimiento corregido}
+
+Se separaron primero los identificadores de vigas.
+Con \texttt{random\_state=7}, se obtuvieron:
+
+\begin{itemize}
+\item Entrenamiento: V005, V004, V003, V011,
+V006, V000 y V008 (35 registros).
+\item Validación: V001 y V009 (10 registros).
+\item Prueba: V007, V010 y V002 (15 registros).
+\end{itemize}
+
+Se verificó mediante comprobaciones de conjuntos
+que los tres grupos no presentan identificadores
+repetidos. El escalador se ajustó exclusivamente
+con los datos de entrenamiento y se aplicó después
+a validación y prueba.
+
+\section{Referencia física}
+
+Se utilizó como referencia analítica la teoría
+de Euler--Bernoulli para una viga en voladizo
+con carga puntual en el extremo libre.
+
+Para una sección rectangular:
+
+\[
+I=\frac{b h^3}{12}
+\]
+
+La flecha teórica es:
+
+\[
+\delta_{EB}=
+\frac{P L^3}{3 E I}
+\]
+
+La flecha se convirtió de metros a milímetros.
+Se asumió material elástico, homogéneo e isotrópico,
+pequeñas deformaciones, sección prismática,
+empotramiento perfecto y deformación por cortante
+despreciable.
+
+El error absoluto medio observado entre la
+referencia física y los datos fue:
+
+\[
+EAM=0.0174186\ \text{mm}
+\]
+
+Este valor corresponde a una comparación física
+de referencia y no constituye una métrica de
+rendimiento predictivo de una red neuronal.
+
+\section{Reproducibilidad y uso de IA}
+
+El procedimiento corregido se ejecutó desde
+\texttt{pipeline\_corregido.py}. Se verificaron
+35 registros de entrenamiento, 10 de validación
+y 15 de prueba, sin superposición de vigas.
+Se generó el archivo
+\texttt{resultados\_referencia\_fisica.csv}.
+
+Se utilizó asistencia de inteligencia artificial
+generativa como apoyo para comprender, documentar
+y revisar el procedimiento. El código y los
+resultados numéricos fueron ejecutados y
+verificados en Google Colab. La IA no se utilizó
+como fuente de validación numérica.
+
+\section{Conclusión}
+
+La corrección principal consiste en separar los
+datos por viga antes del preprocesamiento y evitar
+que información de validación o prueba intervenga
+en el ajuste del escalador. Las comprobaciones
+ejecutables permiten verificar la independencia
+de los grupos y reproducir la referencia física.
+
+\end{document}
